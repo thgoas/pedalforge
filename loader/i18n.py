@@ -96,6 +96,8 @@ EN = {
     "não abriu a entrada MIDI (o Edit&Share ou o updater da Zoom estão abertos?)":
         "could not open the MIDI input (is Edit&Share or Zoom's updater open?)",
     "falha ao enviar pela USB (cabo desconectado?)": "sending over USB failed (cable unplugged?)",
+    "a MIDI do macOS não respondeu (erro {err}); feche e abra o PedalForge de novo":
+        "macOS MIDI did not answer (error {err}); close and open PedalForge again",
     "a USB não aceitou a mensagem (cabo desconectado?)": "USB did not take the message (cable unplugged?)",
     "a pedaleira não respondeu ({what})": "the pedal did not answer ({what})",
     "gravação cancelada": "write cancelled",

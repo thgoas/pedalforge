@@ -75,9 +75,11 @@ class RtMidiPortTest(unittest.TestCase):
         self.saved = sys.modules.get("rtmidi")
         sys.modules["rtmidi"] = self.rtmidi
         self.sleep, zoom_usb.time.sleep = zoom_usb.time.sleep, lambda s: None
+        self.ok, zoom_usb._coremidi_ok = zoom_usb._coremidi_ok, True     # no real CoreMIDI in these tests
 
     def tearDown(self):
         zoom_usb.time.sleep = self.sleep
+        zoom_usb._coremidi_ok = self.ok
         if self.saved is None:
             sys.modules.pop("rtmidi", None)
         else:
@@ -131,6 +133,37 @@ class RtMidiPortTest(unittest.TestCase):
     def test_platform_picks_rtmidi_off_windows(self):
         self.assertIs(zoom_usb.MidiPort, zoom_usb.RtMidiPort)
         self.assertEqual(zoom_usb.ports(), (PORTS, PORTS))
+
+
+
+@unittest.skipUnless(sys.platform == "darwin", "the CoreMIDI check runs on macOS only")
+class CoreMidiReadyTest(unittest.TestCase):
+    """RtMidi aborts the process when CoreMIDI refuses its client: a client is tried first, again while the
+    MIDI server is busy, and a server that never answers is a FlashError."""
+
+    def setUp(self):
+        self.ok, zoom_usb._coremidi_ok = zoom_usb._coremidi_ok, False
+        self.sleep, zoom_usb.time.sleep = zoom_usb.time.sleep, lambda s: None
+
+    def tearDown(self):
+        zoom_usb._coremidi_ok = self.ok
+        zoom_usb.time.sleep = self.sleep
+
+    def test_busy_then_ready(self):
+        answers = iter([-10844, -10844, 0])
+        calls = []
+        zoom_usb._rtmidi_ready(lambda: calls.append(1) or next(answers))
+        self.assertEqual(len(calls), 3)
+        zoom_usb._rtmidi_ready(lambda: self.fail("checked again"))      # once per process
+
+    def test_never_ready(self):
+        with self.assertRaises(zoom_usb.FlashError) as e:
+            zoom_usb._rtmidi_ready(lambda: -10844, wait=0)
+        self.assertIn("-10844", str(e.exception))
+        self.assertFalse(zoom_usb._coremidi_ok)
+
+    def test_real_coremidi(self):
+        self.assertEqual(zoom_usb._coremidi_client_status(), 0)
 
 
 if __name__ == "__main__":

@@ -36,6 +36,7 @@ Close Edit&Share and the Zoom updater first.
 import ctypes
 import queue
 import sys
+import threading
 import time
 import zlib
 from pathlib import Path
@@ -271,6 +272,63 @@ def winmm_ports():
 
 
 # ---------------------------------------------------------------- macOS / Linux MIDI
+# ---------------------------------------------------------------- CoreMIDI client (macOS)
+COREMIDI_WAIT = 5.0                     # seconds a busy MIDI server gets (e.g. the app reopened at once)
+_rtmidi_lock = threading.Lock()
+_coremidi_ok = False
+
+
+def _coremidi_client_status():
+    """OSStatus of a test MIDIClientCreate (0 = the MIDI server takes clients); the client is disposed."""
+    cm = ctypes.cdll.LoadLibrary("/System/Library/Frameworks/CoreMIDI.framework/CoreMIDI")
+    cf = ctypes.cdll.LoadLibrary("/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation")
+    cf.CFStringCreateWithCString.restype = ctypes.c_void_p
+    cf.CFStringCreateWithCString.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_uint32]
+    cf.CFRelease.argtypes = [ctypes.c_void_p]
+    cm.MIDIClientCreate.restype = ctypes.c_int32
+    cm.MIDIClientCreate.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p,
+                                    ctypes.POINTER(ctypes.c_uint32)]
+    cm.MIDIClientDispose.argtypes = [ctypes.c_uint32]
+    name = cf.CFStringCreateWithCString(None, b"PedalForge", 0x08000100)          # kCFStringEncodingUTF8
+    client = ctypes.c_uint32()
+    try:
+        status = cm.MIDIClientCreate(name, None, None, ctypes.byref(client))
+        if status == 0:
+            cm.MIDIClientDispose(client)
+        return status
+    finally:
+        cf.CFRelease(name)
+
+
+def _rtmidi_ready(status=None, wait=COREMIDI_WAIT):
+    """Before python-rtmidi's first object on macOS: RtMidi creates the process's CoreMIDI client then, and
+    when that fails it aborts the whole process (the error is thrown through a throw() function), e.g. when
+    the app is reopened while the old one is still letting go of the MIDI server. So a client is tried here
+    first, again until `wait` runs out; a server that never takes one raises FlashError instead."""
+    global _coremidi_ok
+    if _coremidi_ok or sys.platform != "darwin":
+        return
+    status = status or _coremidi_client_status
+    end = time.monotonic() + wait
+    while True:
+        err = status()
+        if err == 0:
+            _coremidi_ok = True
+            return
+        if time.monotonic() >= end:
+            raise FlashError(t("a MIDI do macOS não respondeu (erro {err}); feche e abra o PedalForge de novo",
+                               err=err))
+        time.sleep(0.25)
+
+
+def _rtmidi_pair():
+    """(MidiIn, MidiOut), one thread at a time (RtMidi's CoreMIDI client is a static without a lock)."""
+    import rtmidi
+    with _rtmidi_lock:
+        _rtmidi_ready()
+        return rtmidi.MidiIn(), rtmidi.MidiOut()
+
+
 class RtMidiPort:
     """WinmmPort's counterpart on macOS and Linux, through python-rtmidi (CoreMIDI / ALSA).
 
@@ -285,7 +343,7 @@ class RtMidiPort:
         self.q = queue.Queue()
         self.midi_in = self.midi_out = None
         try:
-            midi_in, midi_out = rtmidi.MidiIn(), rtmidi.MidiOut()
+            midi_in, midi_out = _rtmidi_pair()
         except rtmidi.RtMidiError as e:
             raise FlashError(f"{t('não abriu a entrada MIDI (o Edit&Share ou o updater da Zoom estão abertos?)')} ({e})") from None
         ins, outs = midi_in.get_ports(), midi_out.get_ports()
@@ -352,8 +410,7 @@ class RtMidiPort:
 
 def rtmidi_ports():
     """(MIDI inputs, MIDI outputs) by name, through python-rtmidi."""
-    import rtmidi
-    midi_in, midi_out = rtmidi.MidiIn(), rtmidi.MidiOut()
+    midi_in, midi_out = _rtmidi_pair()
     try:
         return midi_in.get_ports(), midi_out.get_ports()
     finally:
