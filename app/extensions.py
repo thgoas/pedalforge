@@ -15,7 +15,7 @@ import importlib
 import logging
 import sys
 
-ADDONS = ("pedalforge_pro",)
+ADDONS = ("pedalforge_pro", "pedalforge_bridge")   # pedalforge_bridge: this fork's local API
 
 log = logging.getLogger(__name__)
 

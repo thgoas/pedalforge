@@ -43,8 +43,8 @@ class LoadTest(unittest.TestCase):
         with self.assertLogs("app.extensions", "ERROR"):
             self.assertEqual(extensions.load(("pf_test_not_installed", "pf_test_broken")), [])
 
-    def test_default_addon_absent(self):
-        self.assertEqual(extensions.load(), [])                 # the open app ships with no add-on
+    def test_default_addons(self):
+        self.assertEqual(extensions.load(), ["pedalforge_bridge"])   # this fork ships its local API, off by default
 
 
 class WindowTest(unittest.TestCase):
