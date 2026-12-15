@@ -36,7 +36,7 @@ You need a Windows PC (or a Mac, see [macOS](#macos)), a USB cable for the pedal
 
 ### macOS
 
-The patch editor (live, over USB; tested with a G5) and building CabIR and NAM images also work on a Mac. **Flashing firmware is not available on macOS yet:** build the image on the Mac and flash it from a Windows PC.
+The patch editor (live, over USB) and building and flashing CabIR and NAM images also work on a Mac (tested with a G5). Flash over USB (the default in **Configurações**): Zoom's official updater is a Windows program. Keep the official updater's `.exe` anyway: the images are built from the firmware inside it.
 
 - **The app (Apple silicon):** download `PedalForge-<version>-macos-arm64.zip` from Releases, extract it and drag `PedalForge.app` to Applications. It is not signed by Apple, so the first time macOS refuses to open it: go to **System Settings → Privacy & Security** and click **Open Anyway**. On macOS the app does not update itself; **Configurações** links to the new release.
 - **From the source code:** install **Python 3.12 or newer** (from [python.org](https://www.python.org/downloads/macos/) or Homebrew), download or clone this project, and in its folder run:
@@ -128,7 +128,7 @@ Você precisa de um PC com Windows (ou um Mac, veja [macOS](#macos-1)), um cabo 
 
 ### macOS
 
-O editor de patches (ao vivo, pela USB; testado com uma G5) e a montagem das imagens com CabIR e NAM também funcionam no Mac. **Gravar o firmware ainda não está disponível no macOS:** gere a imagem no Mac e grave a partir de um PC com Windows.
+O editor de patches (ao vivo, pela USB) e a montagem e a gravação das imagens com CabIR e NAM também funcionam no Mac (testado com uma G5). Grave pela USB (o padrão em **Configurações**): o updater oficial da Zoom é um programa de Windows. Guarde o `.exe` do updater oficial mesmo assim: as imagens são montadas a partir do firmware que está dentro dele.
 
 - **O app (Apple silicon):** baixe o `PedalForge-<versão>-macos-arm64.zip` em Releases, extraia e arraste o `PedalForge.app` para Aplicativos. Ele não é assinado pela Apple, então na primeira vez o macOS se recusa a abrir: vá em **Ajustes do Sistema → Privacidade e Segurança** e clique em **Abrir Mesmo Assim**. No macOS o app não se atualiza sozinho; **Configurações** mostra o link da nova release.
 - **Pelo código-fonte:** instale o **Python 3.12 ou mais novo** (pelo [python.org](https://www.python.org/downloads/macos/) ou pelo Homebrew), baixe ou clone este projeto e, na pasta dele, rode:
